@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>One thing…</title>
+  <style>
+    :root { --card: #ffffffcc; --border:#e9e9e9; }
+    body{
+      margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #ffe6ea, #fff);
+      color:#222;
+    }
+    .card{
+      width:min(560px, 92vw);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border:1px solid #fff;
+      border-radius:24px;
+      padding:22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+    h1{ margin:0 0 6px; font-size:22px; }
+    p{ margin:0 0 14px; opacity:.8; }
+    .q{
+      margin-top:12px;
+      padding:14px;
+      border-radius:18px;
+      background:#fff;
+      border:1px solid var(--border);
+    }
+    .q-title{ font-weight:700; margin-bottom:10px; }
+    label{
+      display:flex; gap:10px; align-items:center;
+      padding:10px 12px;
+      border:1px solid #f1f1f1;
+      border-radius:14px;
+      margin:8px 0;
+      cursor:pointer;
+      user-select:none;
+    }
+    input{ transform: scale(1.05); }
+    .row{ display:flex; gap:10px; margin-top:16px; }
+    button{
+      border:0; padding:12px 14px; border-radius:16px; cursor:pointer; font-weight:700;
+      flex:1;
+    }
+    .primary{ background:#111; color:#fff; }
+    .ghost{ background:#fff; border:1px solid var(--border); }
+    .muted{ font-size:13px; opacity:.7; margin-top:10px; }
+    .hidden{ display:none; }
+
+    .result{
+      text-align:center;
+      padding:10px 0 2px;
+    }
+    .face{
+      font-size:72px;
+      line-height:1;
+      margin:10px 0 6px;
+    }
+    .small{
+      font-size:13px;
+      opacity:.75;
+      margin-top:10px;
+    }
+    .answers{
+      text-align:left;
+      margin-top:12px;
+      padding:12px;
+      border-radius:16px;
+      background:#fff;
+      border:1px solid var(--border);
+      font-size:14px;
+    }
+    .answers div{ padding:6px 0; border-bottom:1px dashed #eee; }
+    .answers div:last-child{ border-bottom:0; }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div id="stepQuiz">
+      <h1>Before we talk…</h1>
+      <p>Please answer honestly.</p>
+
+      <div class="q">
+        <div class="q-title">1. Will you ever lie to me?</div>
+        <label><input type="radio" name="q1" value="Yes"> Yes</label>
+        <label><input type="radio" name="q1" value="No"> No</label>
+      </div>
+
+      <div class="q">
+        <div class="q-title">2. Will you ever lie to me again?</div>
+        <label><input type="radio" name="q2" value="Yes"> Yes</label>
+        <label><input type="radio" name="q2" value="No"> No</label>
+      </div>
+
+      <div class="q">
+        <div class="q-title">3. Will you tell me things as it is and share everything like I do honestly?</div>
+        <label><input type="radio" name="q3" value="Yes"> Yes</label>
+        <label><input type="radio" name="q3" value="No"> No</label>
+      </div>
+
+      <div class="q">
+        <div class="q-title">4. Are you not sorry about what you did?</div>
+        <label><input type="radio" name="q4" value="Yes"> Yes</label>
+        <label><input type="radio" name="q4" value="No"> No</label>
+      </div>
+
+      <div class="q">
+        <div class="q-title">5. Will you not be my friend?</div>
+        <label><input type="radio" name="q5" value="Yes"> Yes</label>
+        <label><input type="radio" name="q5" value="No"> No</label>
+      </div>
+
+      <div class="row">
+        <button class="ghost" id="resetBtn" type="button">Reset</button>
+        <button class="primary" id="finishBtn" type="button">Finish</button>
+      </div>
+      <div class="muted">It will show the result at the end.</div>
+    </div>
+
+    <div id="stepResult" class="hidden">
+      <div class="result">
+        <div class="face" aria-label="angry face">😠</div>
+        <h1>Hmm.</h1>
+        <p>This is how I feel right now.</p>
+        <div class="small">(Your answers are shown below)</div>
+      </div>
+
+      <div class="answers" id="answersBox"></div>
+
+      <div class="row">
+        <button class="ghost" id="backBtn" type="button">Back</button>
+        <button class="primary" id="copyBtn" type="button">Copy my answers</button>
+      </div>
+      <div class="muted">“Copy my answers” copies a text you can paste into chat.</div>
+    </div>
+  </div>
+
+  <script>
+    const quiz = document.getElementById("stepQuiz");
+    const result = document.getElementById("stepResult");
+    const answersBox = document.getElementById("answersBox");
+
+    const questions = [
+      { name: "q1", text: "1. Will you ever lie to me?" },
+      { name: "q2", text: "2. Will you ever lie to me again?" },
+      { name: "q3", text: "3. Will you tell me things as it is and share everything like I do honestly?" },
+      { name: "q4", text: "4. Are you not sorry about what you did?" },
+      { name: "q5", text: "5. Will you not be my friend?" },
+    ];
+
+    function getSelected(name){
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : null;
+    }
+
+    function resetAll(){
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    }
+
+    function buildAnswers(){
+      const parts = [];
+      const lines = [];
+      for (const q of questions){
+        const a = getSelected(q.name) ?? "No answer";
+        parts.push(`<div><strong>${q.text}</strong><br/>Answer: ${a}</div>`);
+        lines.push(`${q.text} -> ${a}`);
+      }
+      answersBox.innerHTML = parts.join("");
+      return lines.join("\n");
+    }
+
+    document.getElementById("finishBtn").addEventListener("click", () => {
+      // show angry face regardless — no scoring needed
+      buildAnswers();
+      quiz.classList.add("hidden");
+      result.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      result.classList.add("hidden");
+      quiz.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => resetAll());
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = buildAnswers();
+      try{
+        await navigator.clipboard.writeText(text);
+        alert("Copied!");
+      }catch(e){
+        // fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        alert("Copied!");
+      }
+    });
+  </script>
+</body>
+</html>
